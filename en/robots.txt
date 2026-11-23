@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://tarot.ruichi0201.cn/sitemap.xml

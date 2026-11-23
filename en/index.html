@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Free One-Card Tarot Reading | Guanxin Tarot</title>
+  <meta name="description" content="Draw a free tarot card from the 78-card Rider–Waite–Smith deck. Read its meaning and get a prompt for self-reflection. No account required.">
+  <link rel="canonical" href="https://tarot.ruichi0201.cn/en/">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://tarot.ruichi0201.cn/en/">
+  <meta property="og:title" content="Free One-Card Tarot Reading | Guanxin Tarot">
+  <meta property="og:description" content="Draw one card, explore its meaning, and find a question worth sitting with.">
+  <meta property="og:image" content="https://tarot.ruichi0201.cn/assets/rws/17.webp">
+  <link rel="stylesheet" href="/en/styles.css">
+  <script src="/en/draw.js" type="module"></script>
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="/en/" aria-label="Guanxin Tarot home"><span aria-hidden="true">✧</span> Guanxin <i>Tarot</i></a>
+    <nav aria-label="Primary"><a href="#guide">How to read</a><a href="/" lang="zh-CN" hreflang="zh-CN">简体中文</a></nav>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <div class="hero-copy">
+        <h1 id="title">One-card<br><em>tarot reading</em></h1>
+        <p>Think of a question you can sit with. Draw one card from the Rider–Waite–Smith deck and use its meaning to consider a next step.</p>
+        <a class="cta" href="#draw">Draw a free card <span aria-hidden="true">↓</span></a>
+        <small>78 cards · No account required</small>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-orbit"></div>
+        <img class="art-card art-left" src="/assets/rws/18.webp" alt="" width="456" height="801">
+        <img class="art-card art-right" src="/assets/rws/19.webp" alt="" width="456" height="801">
+        <img class="art-card art-center" src="/assets/rws/17.webp" alt="" width="456" height="801" fetchpriority="high">
+      </div>
+    </section>
+    <section class="reading" id="draw" aria-labelledby="draw-title">
+      <div>
+        <h2 id="draw-title">Draw a tarot card</h2>
+        <p>Try asking, “What deserves my attention today?” Take a breath and turn over a card when you're ready.</p>
+        <button class="cta" id="draw-button" type="button" disabled>Turn over a card</button>
+        <p class="message" id="status" role="status"></p>
+        <noscript><p>Enable JavaScript to draw a card. You can still read the guide below.</p></noscript>
+      </div>
+      <div class="result" id="result" hidden>
+        <img id="card-image" src="/assets/rws/17.webp" alt="" width="456" height="801">
+        <div>
+          <h3 id="card-name"></h3>
+          <p id="card-meaning"></p>
+          <p class="prompt"><span>Reflect on this</span><br><em id="card-question"></em></p>
+        </div>
+      </div>
+    </section>
+    <section class="guide" id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to read one tarot card</h2>
+      <dl>
+        <div><dt>Ask an open question</dt><dd>Look for a useful angle on what you can do. Try “What could I approach differently?” or “What might I be overlooking?”</dd></div>
+        <div><dt>Notice the image</dt><dd>Pick out a detail in the illustration before you read the meaning. Is there a figure, a gesture, or a symbol that draws your eye?</dd></div>
+        <div><dt>Choose one small action</dt><dd>Write down what the card brought to mind. Choose one thing you can try today and revisit the question after you try it.</dd></div>
+      </dl>
+      <p class="scope">This reading is for reflection and entertainment. The draw uses the 78 cards of the Rider–Waite–Smith deck and shows upright meanings.</p>
+    </section>
+  </main>
+  <footer class="wrap footer"><span>Guanxin Tarot</span><span>Card illustrations by Pamela Colman Smith · <a href="https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck">Image sources</a></span></footer>
+</body>
+</html>

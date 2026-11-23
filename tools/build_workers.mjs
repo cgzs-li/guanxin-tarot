@@ -18,3 +18,18 @@ mkdirSync(resolve(root, 'public'), { recursive: true });
 cpSync(resolve(root, 'index.html'), resolve(root, 'public/index.html'));
 cpSync(resolve(root, 'assets'), resolve(root, 'public/assets'), { recursive: true });
 console.log('Workers build: 78 cards, 26 spreads; public assets only, no private config.');
+
+const english = resolve(root, 'en');
+const output = resolve(root, 'public/en');
+const cardSources = JSON.parse(readFileSync(resolve(root, '牌图来源.json'), 'utf8'));
+const meanings = readFileSync(resolve(english, 'meanings.txt'), 'utf8').trim().split(/\r?\n/);
+if (meanings.length !== 78 || cardSources.length !== 78) throw new Error('Expected 78 English card meanings and images');
+const englishDeck = cardSources.map((card, index) => {
+  const [meaning, question] = meanings[index].split('|');
+  if (card.id !== index || !card.english || !meaning || !question) throw new Error('Invalid English tarot card: ' + index);
+  return { name: card.english.replace(/^One of /, 'Ace of '), image: '/' + card.file, meaning, question };
+});
+mkdirSync(output, { recursive: true });
+for (const name of ['index.html', 'styles.css', 'draw.js']) cpSync(resolve(english, name), resolve(output, name));
+for (const name of ['robots.txt', 'sitemap.xml']) cpSync(resolve(english, name), resolve(root, 'public', name));
+writeFileSync(resolve(output, 'deck.json'), JSON.stringify(englishDeck) + '\n');

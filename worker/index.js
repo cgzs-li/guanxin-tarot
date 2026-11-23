@@ -104,7 +104,12 @@ export default {
     }
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: '请求方式不支持。' }, 405);
     if (url.pathname === '/tarot.html') url.pathname = '/';
-    if (url.pathname !== '/' && url.pathname !== '/index.html' && !url.pathname.startsWith('/assets/'))
+    if (url.pathname === '/en' || url.pathname === '/en/index.html') {
+      url.pathname = '/en/';
+      return Response.redirect(url, 301);
+    }
+    const publicPage = ['/', '/index.html', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/robots.txt', '/sitemap.xml'];
+    if (!publicPage.includes(url.pathname) && !url.pathname.startsWith('/assets/'))
       return json({ error: '页面不存在。' }, 404);
     const response = await env.ASSETS.fetch(new Request(url, request));
     if (url.pathname === '/' || url.pathname === '/index.html') {
