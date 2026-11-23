@@ -814,3 +814,40 @@ test('spread recommendation supports zero-balance trial and owner, but rejects e
   await f.request('account/logout', {}, login.cookie);
   assert.equal((await f.request('paid/recommend-spread', payload, login.cookie)).status, 401);
 });
+
+test('email signup verifies the code, grants the existing benefits once and permits email login', async () => {
+  const f = await fixture();
+  let delivered;
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://api.resend.com/emails');
+    delivered = JSON.parse(init.body);
+    return Response.json({ id: 'fixture-email' });
+  };
+
+  try {
+    const email = 'Test.User+one@gmail.com';
+    const signup = { email, username: 'english-reader', password: 'test-password-only', confirm_password: 'test-password-only' };
+    const requestCode = { email, request_id: crypto.randomUUID() };
+    assert.equal((await f.request('account/email-code', requestCode)).status, 503);
+    Object.assign(f.gateway.env, { GUANXIN_EMAIL_ENABLED: 'true', RESEND_API_KEY: 'fixture-secret', GUANXIN_EMAIL_FROM: 'tarot@example.invalid' });
+    assert.equal((await f.request('account/email-code', requestCode)).status, 200);
+    assert.deepEqual(delivered.to, ['test.user+one@gmail.com']);
+    const code = delivered.text.match(/\b[0-9]{6}\b/)[0];
+    const wrong = code === '000000' ? '111111' : '000000';
+    const wrongResponse = await f.request('account/register-email', { ...signup, email_code: wrong });
+    assert.equal(wrongResponse.status, 400);
+    assert.match(wrongResponse.body.error, /incorrect/);
+    const created = await f.request('account/register-email', { ...signup, email_code: code });
+    assert.equal(created.status, 200, created.body.error);
+    assert.equal(created.body.welcome_remaining, 1);
+    assert.equal(created.body.free_remaining, 1);
+    assert.equal((await f.request('account/register-email', { ...signup, username: 'second-reader', email_code: code })).status, 400);
+    assert.equal((await f.request('account/email-code', { email: 'testuser+two@googlemail.com', request_id: crypto.randomUUID() })).status, 409);
+    const login = await f.request('account/login', { username: 'testuser@gmail.com', password: signup.password });
+    assert.equal(login.status, 200, login.body.error);
+    assert.equal(login.body.user.id, created.body.user.id);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});

@@ -4,6 +4,7 @@ import { trialWindow } from './trial.js';
 import { Feedback } from './feedback.js';
 import { Audience } from './audience.js';
 import { VoiceService } from './voice.js';
+import { EmailAuth } from './email-auth.js';
 const enc = new TextEncoder();
 const DAY = 86400000;
 const SESSION_COOKIE = '__Host-guanxin_session';
@@ -17,7 +18,7 @@ export const products = [
   { id: 'monthly', title: '观心月卡', tier: 'monthly', count: 30, price: 2990 }
 ];
 export const commercePaths = new Set([
-  '/api/account/me', '/api/account/register', '/api/account/login', '/api/account/logout',
+  '/api/account/me', '/api/account/email-code', '/api/account/register-email', '/api/account/register', '/api/account/login', '/api/account/logout',
   '/api/paid/voice', '/api/visit', '/api/admin/audience', '/api/admin/users', '/api/free/reading', '/api/feedback', '/api/admin/feedback', '/api/paid/polish', '/api/paid/intake-questions', '/api/paid/recommend-spread', ...paidPaths
 ]);
 class CommerceError extends Error {
@@ -85,7 +86,7 @@ function allowance(user) {
     invite: { code: user.inviteCode || null, balance: user.inviteCredits || 0, total: user.inviteCount || 0 } };
 }
 export class Commerce {
-  constructor(state, validate, gateway) { this.storage = state.storage; this.validate = validate; this.gateway = gateway; this.paid = new PaidService(state, gateway, products); this.feedback = new Feedback(state.storage); this.audience = new Audience(state.storage); this.voice = new VoiceService(this); }
+  constructor(state, validate, gateway) { this.storage = state.storage; this.validate = validate; this.gateway = gateway; this.paid = new PaidService(state, gateway, products); this.feedback = new Feedback(state.storage); this.audience = new Audience(state.storage); this.voice = new VoiceService(this); this.email = new EmailAuth(state.storage, gateway.env); }
   accountData(user) { return { ...allowance(user), trial: trialWindow(this.gateway.env) }; }
   async rate(request, kind, limit, windowMs) {
     const key = 'rate:' + kind + ':' + (await digest(request.headers.get('X-Visitor-IP') || 'unknown')).slice(0, 32);
@@ -155,32 +156,43 @@ export class Commerce {
     const orders = await Promise.all((account.user.paidOrders || []).slice(-20).reverse().map(orderId => this.storage.get('paid-order:' + orderId)));
     return reply({ ...this.accountData(account.user), orders: orders.filter(Boolean).map(o => this.paid.publicOrder(o)) });
   }
-  async register(request, payload) {
+  async register(request, payload, byEmail = false) {
     await this.rate(request, 'register', 5, 3600000);
     const username = name(payload.username), pass = password(payload.password);
     const owner = await this.storage.get('admin:account');
     if (owner && name(owner.username) === username) throw new CommerceError('这是负责人账号，请直接使用登录。', 409);
     if (payload.confirm_password !== pass) throw new CommerceError('两次输入的密码不一致。');
-    const mobile = phone(payload.phone), sponsorCode = inviteCode(payload.invite_code);
+    const mobile = byEmail ? null : phone(payload.phone);
+    const proof = byEmail ? await this.email.proof(payload) : null;
+    const sponsorCode = inviteCode(payload.invite_code);
     const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
     const hash = await passwordHash(pass, salt);
     const key = 'user:' + username;
-    await this.storage.transaction(async tx => {
+    const emailError = await this.storage.transaction(async tx => {
       if (await tx.get(key)) throw new CommerceError('这个账号已被使用，请换一个或直接登录。', 409);
-      let phoneSalt = await tx.get('account:phone-salt');
-      if (!phoneSalt) { phoneSalt = hex(crypto.getRandomValues(new Uint8Array(32))); await tx.put('account:phone-salt', phoneSalt); }
-      const phoneKey = 'account:phone:' + await digest(phoneSalt + ':' + mobile);
-      if (await tx.get(phoneKey)) throw new CommerceError('此手机号已用于注册，请使用原账号登录。手机号未通过短信验证，若被他人占用请联系负责人。', 409);
+      let phoneKey;
+      if (mobile) {
+        let phoneSalt = await tx.get('account:phone-salt');
+        if (!phoneSalt) { phoneSalt = hex(crypto.getRandomValues(new Uint8Array(32))); await tx.put('account:phone-salt', phoneSalt); }
+        phoneKey = 'account:phone:' + await digest(phoneSalt + ':' + mobile);
+        if (await tx.get(phoneKey)) throw new CommerceError('此手机号已用于注册，请使用原账号登录。手机号未通过短信验证，若被他人占用请联系负责人。', 409);
+      }
       const sponsorKey = sponsorCode ? await tx.get('invite:code:' + sponsorCode) : null;
       if (sponsorCode && !sponsorKey) throw new CommerceError('邀请码不存在，请核对后重试。', 400);
       if (sponsorKey === key) throw new CommerceError('不能使用自己的邀请码。', 400);
+      if (proof) {
+        const message = await this.email.consume(tx, proof);
+        if (message) return message;
+      }
       const user = { id: crypto.randomUUID(), name: username, salt, hash, created: Date.now(),
-        phoneMasked: mobile.slice(0, 3) + '****' + mobile.slice(-4), phoneVerified: false,
+        ...(mobile ? { phoneMasked: mobile.slice(0, 3) + '****' + mobile.slice(-4), phoneVerified: false }
+          : { emailVerifiedAt: Date.now() }),
         freeReceipt: null, paidBalance: { single: 0, triple: 0, complex: 0 }, paidMemberUntil: 0, paidOrders: [],
         welcomeCredits: 1, inviteCredits: 0, inviteCount: 0, invitedBy: sponsorKey };
       await assignInviteCode(tx, key, user);
       await tx.put(key, user);
-      await tx.put(phoneKey, key);
+      if (proof) await tx.put('email-account:' + proof.hash, key);
+      else await tx.put(phoneKey, key);
       if (sponsorKey) {
         const sponsor = await tx.get(sponsorKey);
         if (!sponsor) throw new CommerceError('邀请码已失效，请核对后重试。', 400);
@@ -191,18 +203,21 @@ export class Commerce {
       const total = await tx.get('audience:user-total');
       if (total !== undefined) await tx.put('audience:user-total', total + 1);
     });
+    if (emailError) throw new CommerceError(emailError);
     return this.signIn(key);
   }
   async login(request, payload) {
     await this.rate(request, 'login', 15, 900000);
-    const username = name(payload.username), pass = password(payload.password);
+    const email = typeof payload.username === 'string' && payload.username.includes('@') ? await this.email.identity(payload.username) : null;
+    const username = email ? null : name(payload.username), pass = password(payload.password);
     const owner = await this.storage.get('admin:account');
     if (owner && name(owner.username) === username) {
       const result = await this.paid.auth.login({ username: owner.username, password: pass }, request, this.rate.bind(this));
       const account = await this.ownerAccount({ username: owner.username });
       return reply(this.accountData(account.user), 200, result.cookie);
     }
-    const key = 'user:' + username, user = await this.storage.get(key);
+    const key = email ? await this.storage.get('email-account:' + email.hash) : 'user:' + username;
+    const user = key ? await this.storage.get(key) : null;
     const hash = await passwordHash(pass, user?.salt || 'missing-account-salt');
     if (!user || !equal(hash, user.hash)) throw new CommerceError('账号或密码不正确，请检查后重试。', 401);
     return this.signIn(key);
@@ -230,6 +245,8 @@ export class Commerce {
       const path = new URL(request.url).pathname;
       if (path === '/api/account/me') return await this.me(request);
       if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw new CommerceError('请求格式不正确。');
+      if (path === '/api/account/email-code') return reply(await this.email.send(request, payload, this.rate.bind(this)));
+      if (path === '/api/account/register-email') return await this.register(request, payload, true);
       if (path === '/api/account/register') return await this.register(request, payload);
       if (path === '/api/account/login') return await this.login(request, payload);
       if (path === '/api/visit') {
