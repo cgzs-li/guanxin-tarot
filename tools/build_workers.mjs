@@ -20,6 +20,9 @@ const chineseTitle = '<title>观心 · 内心观测室</title>';
 if (!chineseHome.includes(chineseTitle)) throw new Error('Unexpected Chinese homepage title');
 chineseHome = chineseHome.replace(chineseTitle,
   chineseTitle + '\n<link rel="alternate" hreflang="zh-CN" href="https://tarot.ruichi0201.cn/">\n<link rel="alternate" hreflang="en" href="https://tarot.ruichi0201.cn/en/">');
+if (!chineseHome.includes('href="/en/"')) {
+  chineseHome = chineseHome.replace('<footer>', '<footer><a href="/en/" lang="en" hreflang="en">English</a>');
+}
 writeFileSync(resolve(root, 'public/index.html'), chineseHome);
 cpSync(resolve(root, 'assets'), resolve(root, 'public/assets'), { recursive: true });
 console.log('Workers build: 78 cards, 26 spreads; public assets only, no private config.');
