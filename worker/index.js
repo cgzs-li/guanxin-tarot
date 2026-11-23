@@ -108,6 +108,11 @@ export default {
       url.pathname = '/en/';
       return Response.redirect(url, 301);
     }
+    if (url.pathname === '/googlea2f7ea2a1b801392.html') {
+      return new Response(request.method === 'HEAD' ? null : 'google-site-verification: googlea2f7ea2a1b801392.html\n', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    }
     const publicPage = ['/', '/index.html', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/robots.txt', '/sitemap.xml'];
     if (!publicPage.includes(url.pathname) && !url.pathname.startsWith('/assets/'))
       return json({ error: '页面不存在。' }, 404);
