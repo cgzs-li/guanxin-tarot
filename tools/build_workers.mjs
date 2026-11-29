@@ -30,7 +30,7 @@ console.log('Workers build: 78 cards, 26 spreads; public assets only, no private
 const englishDirectory = resolve(root, 'en/full');
 const englishOutput = resolve(root, 'public/en');
 mkdirSync(englishOutput, { recursive: true });
-for (const name of ['index.html', 'commerce.js'])
+for (const name of ['index.html', 'commerce.js', 'sitemap.xml'])
   cpSync(resolve(englishDirectory, name), resolve(englishOutput, name));
 for (const name of ['robots.txt', 'sitemap.xml']) {
   cpSync(resolve(root, 'en', name), resolve(root, 'public', name));

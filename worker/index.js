@@ -118,7 +118,7 @@ export default {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
-    const publicPage = ['/', '/index.html', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/en/commerce.js', '/robots.txt', '/sitemap.xml'];
+    const publicPage = ['/', '/index.html', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/en/commerce.js', '/en/sitemap.xml', '/robots.txt', '/sitemap.xml'];
     if (!publicPage.includes(url.pathname) && !url.pathname.startsWith('/assets/'))
       return json({ error: '页面不存在。' }, 404);
     const response = await env.ASSETS.fetch(new Request(url, request));
