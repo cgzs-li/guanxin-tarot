@@ -108,6 +108,11 @@ export default {
       url.pathname = '/en/';
       return Response.redirect(url, 301);
     }
+    if (url.pathname === '/baidu_verify_codeva-aMgTYRYYOy.html') {
+      return new Response(request.method === 'HEAD' ? null : '64a9166bad8644406f4909ea0f9ec04c', {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' }
+      });
+    }
     if (url.pathname === '/googlea2f7ea2a1b801392.html') {
       return new Response(request.method === 'HEAD' ? null : 'google-site-verification: googlea2f7ea2a1b801392.html\n', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
