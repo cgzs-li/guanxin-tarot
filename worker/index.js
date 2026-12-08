@@ -76,6 +76,11 @@ async function readLimited(stream, maximum) {
 
 export default {
   async fetch(request, env) {
+    if (request.url.startsWith('http://tarot.ruichi0201.cn/')) {
+      const destination = 'https:' + request.url.slice('http:'.length);
+      const status = ['GET', 'HEAD'].includes(request.method) ? 301 : 308;
+      return Response.redirect(destination, status);
+    }
     const url = new URL(request.url);
     if (url.pathname === '/healthz') return json({ ok: true });
     if (!enabled(env.GUANXIN_SITE_ENABLED)) {
