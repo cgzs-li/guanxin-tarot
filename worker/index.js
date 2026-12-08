@@ -103,11 +103,10 @@ export default {
         { method: accountGet ? 'GET' : 'POST', headers, ...(accountGet ? {} : { body: request.body, duplex: 'half' }) }));
     }
     if (!['GET', 'HEAD'].includes(request.method)) return json({ error: '请求方式不支持。' }, 405);
-    if (url.pathname === '/tarot.html') url.pathname = '/';
-    if (url.pathname === '/en' || url.pathname === '/en/index.html') {
-      url.pathname = '/en/';
-      return Response.redirect(url, 301);
-    }
+    const originalPath = url.pathname;
+    if (url.pathname === '/tarot.html' || url.pathname === '/index.html') url.pathname = '/';
+    if (url.pathname === '/en' || url.pathname === '/en/index.html') url.pathname = '/en/';
+    if (url.pathname !== originalPath) return Response.redirect(url, 301);
     if (url.pathname === '/baidu_verify_codeva-aMgTYRYYOy.html') {
       return new Response(request.method === 'HEAD' ? null : '64a9166bad8644406f4909ea0f9ec04c', {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
@@ -118,11 +117,16 @@ export default {
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }
       });
     }
-    const publicPage = ['/', '/index.html', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/en/commerce.js', '/en/sitemap.xml', '/robots.txt', '/sitemap.xml'];
+    const publicPage = ['/', '/en/', '/en/styles.css', '/en/draw.js', '/en/deck.json', '/en/commerce.js', '/en/sitemap.xml', '/robots.txt', '/sitemap.xml'];
     if (!publicPage.includes(url.pathname) && !url.pathname.startsWith('/assets/'))
       return json({ error: '页面不存在。' }, 404);
     const response = await env.ASSETS.fetch(new Request(url, request));
-    if (url.pathname === '/' || url.pathname === '/index.html') {
+    if (['/assets/admin', '/assets/admin.html', '/assets/admin/'].includes(url.pathname)) {
+      const admin = new Response(response.body, response);
+      admin.headers.set('X-Robots-Tag', 'noindex');
+      return admin;
+    }
+    if (url.pathname === '/') {
       const fresh = new Response(response.body, response);
       fresh.headers.set('Cache-Control', 'no-store');
       fresh.headers.set('X-Content-Type-Options', 'nosniff');
